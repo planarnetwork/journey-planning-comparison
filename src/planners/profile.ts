@@ -85,6 +85,14 @@ const seen = (journeys: readonly Journey[], journey: Journey): boolean =>
   );
 
 /**
+ * Whether a passenger would take one journey over another whatever they cared about: it leaves no
+ * earlier, arrives no later and changes no more often. Two journeys that are the same offer beat each
+ * other.
+ */
+const beats = (a: Journey, b: Journey): boolean =>
+  a.dep >= b.dep && a.arr <= b.arr && a.transfers <= b.transfers;
+
+/**
  * Ask for the first journeys after `from`, then again from a minute after the earliest of them,
  * until there are `count` distinct departures or the day runs out.
  */
@@ -116,8 +124,14 @@ async function profile(
     if (found.length === 0) break;
 
     for (const journey of found) {
-      if (!allowed(journey, query)) continue;
-      if (!seen(journeys, journey)) journeys.push(journey);
+      if (!allowed(journey, query) || journeys.some((kept) => beats(kept, journey))) continue;
+
+      // A search answers with the earliest arrival, not the latest departure that makes it, so a
+      // later search can leave later and still arrive with the journey an earlier one found.
+      for (let i = journeys.length - 1; i >= 0; i--) {
+        if (beats(journey, journeys[i]!)) journeys.splice(i, 1);
+      }
+      journeys.push(journey);
     }
 
     // Step past the earliest departure found, whether or not the constraints kept it — a journey

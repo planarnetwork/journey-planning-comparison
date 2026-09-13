@@ -113,6 +113,33 @@ describe('runProfileQuery', () => {
     expect(run.journeys.map((j) => j.dep)).toEqual([480, 510, 540]);
   });
 
+  it('drops a journey that a later departure arriving no later makes pointless', async () => {
+    // Two buses reach the same connection: a stopping one at 08:35 and a fast one at 08:55. Asked
+    // from 08:00 the search finds the 08:35, and only asked again from 08:36 does it find the 08:55.
+    const answers: Record<number, PlainJourney> = {
+      480: service('NRW', 'SMK', 515, 617),
+      516: service('NRW', 'SMK', 535, 617),
+      536: service('NRW', 'SMK', 565, 647),
+      566: service('NRW', 'SMK', 595, 677),
+    };
+    const search: Search = async (_origins, _destinations, _date, seconds) => {
+      const answer = answers[seconds / 60];
+      return answer ? [answer] : [];
+    };
+
+    const run = await runProfileQuery(
+      search,
+      query({ origins: ['NRW'], destinations: ['SMK'] }),
+      index,
+    );
+
+    expect(run.journeys.map((j) => [j.dep, j.arr])).toEqual([
+      [535, 617],
+      [565, 647],
+      [595, 677],
+    ]);
+  });
+
   it('sends the onward searches of a via query together', async () => {
     const { search, calls, peak } = recording(30, later);
 
