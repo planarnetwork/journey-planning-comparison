@@ -76,7 +76,7 @@ Each planner reads those bytes in a worker of its own, into whatever it scans, b
 synchronous and a worker has one thread: planners that shared one would take turns. **And the page
 reads them too**, in `src/feed/reader.worker.ts`, for the things that are nobody's timetable — the
 station names in the autocomplete, the groups a query may be asked in, the operator a leg belongs
-to.
+to, and the line each train runs along.
 
 That is four readings of the same 21MB, about two and a half seconds and four hundred megabytes
 each, and they all happen at once on separate cores. It is plainly wasteful and it is deliberate.
@@ -86,9 +86,11 @@ of the feed — `routes`, then `agencies`, then `areas` — and the page cannot 
 until a journey planner has finished building a timetable. Reading it separately costs memory and
 buys independence.
 
-The page's reading is also the shortest-lived: `describeFeed` asks its worker once and stops it, so
-the feed dies as soon as it has been described and only a few thousand stations and a hundred
-routes are kept. `src/feed/buildIndex.ts` is what turns the feed's stops, routes and agencies into
+The page lets go of the feed as soon as it has been described. Only a few thousand stations and a
+hundred routes cross to the page, and the worker keeps just the line each trip runs along from
+`shapes.txt`, which the map asks for a journey at a time and cuts at the stations a leg runs
+between. The trips a planner makes from a join or split are made in the worker too, so their lines
+are known by the same ids. `src/feed/buildIndex.ts` is what turns the feed's stops, routes and agencies into
 those names, walking `parentStation` to find which station a platform belongs to.
 
 A planner is loaded without a date, so any day in the feed's published window plans without loading

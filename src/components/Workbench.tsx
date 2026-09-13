@@ -47,6 +47,8 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
     initialQuery,
   );
   const [results, setResults] = useState<PlannerResult[]>([]);
+  // A height the map was dragged to, which holds until the map size is cycled from the header.
+  const [mapHeight, setMapHeight] = useState<number | null>(null);
   const [status, setStatus] = useState('no query');
   const [selection, setSelection] = useState<Selection | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -100,7 +102,7 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
     const avoid = stations
       .expand(avoidPlaces)
       .filter((c) => !origins.includes(c) && !destinations.includes(c));
-    const num = Math.max(1, Math.min(10, current.num || 4));
+    const num = Math.max(1, Math.min(10, current.num || 10));
     const maxTransfers = Math.max(0, Math.min(10, current.maxTransfers || 0));
     const planners = feed.planners.filter((planner) => current.planners.includes(planner.id));
 
@@ -204,7 +206,7 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
     return journey ? { result, journey } : null;
   }, [results, selection]);
 
-  const toggleLeg = useCallback((key: string) => {
+  const toggleExpanded = useCallback((key: string) => {
     setExpanded((previous) => {
       const next = new Set(previous);
       if (!next.delete(key)) next.add(key);
@@ -220,7 +222,10 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
           status={status}
           mapSize={mapSize}
           theme={theme}
-          onCycleMap={onCycleMap}
+          onCycleMap={() => {
+            setMapHeight(null);
+            onCycleMap();
+          }}
           onToggleTheme={onToggleTheme}
         />
         <div className="shell">
@@ -236,7 +241,13 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
             onRun={run}
             onThreads={changeThreads}
           />
-          <main>
+          <main
+            style={
+              mapHeight === null
+                ? undefined
+                : ({ '--maph': `${mapHeight}px` } as React.CSSProperties)
+            }
+          >
             <Columns
               results={results}
               empty={
@@ -247,12 +258,14 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
               selection={selection}
               expanded={expanded}
               onSelect={setSelection}
-              onToggleLeg={toggleLeg}
+              onToggle={toggleExpanded}
             />
             <MapPane
               journey={selected?.journey ?? null}
               caption={selected ? mapCaption(selected.result.planner.name, selected.journey) : null}
               theme={theme}
+              lines={feed.lines}
+              onResize={setMapHeight}
             />
           </main>
         </div>

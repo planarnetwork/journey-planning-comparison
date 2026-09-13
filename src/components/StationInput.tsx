@@ -78,6 +78,10 @@ export function StationInput({
             } else {
               onSubmit();
             }
+          } else if (e.key === 'Tab') {
+            // Take the highlighted station and move on, unless it is already what the field says.
+            const choice = matches[index];
+            if (open && choice && stations.label(choice) !== term) pick(choice);
           } else if (e.key === 'Escape') {
             setOpen(false);
           }

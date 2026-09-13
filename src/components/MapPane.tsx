@@ -1,7 +1,9 @@
 import L from 'leaflet';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { TripLines } from '../feed/reader';
 import { type Stations, useStations } from '../feed/stations';
 import type { TransferMode } from '../feed/types';
+import { cutLine } from '../journey/shape';
 import { formatTime } from '../journey/time';
 import { isTrainLeg, type Journey } from '../journey/types';
 import { MAP_COLORS, operatorColor } from '../theme/colors';
@@ -22,10 +24,23 @@ interface MapPaneProps {
   /** Shown in the legend above the operator key. */
   caption: string | null;
   theme: Theme;
+  lines: TripLines;
+  /** The height the map is dragged to, in pixels. */
+  onResize: (height: number) => void;
 }
 
-export function MapPane({ journey, caption, theme }: MapPaneProps) {
+/** However far the map is dragged, this much of it and of the results above it stays in view. */
+const MIN_HEIGHT = 120;
+
+/** The lines a journey's train legs run along, by leg, once they have been fetched for it. */
+interface JourneyLines {
+  journey: Journey;
+  legs: ReadonlyMap<number, Point[]>;
+}
+
+export function MapPane({ journey, caption, theme, lines, onResize }: MapPaneProps) {
   const stations = useStations();
+  const wrap = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const networkLayer = useRef<L.LayerGroup | null>(null);
@@ -35,6 +50,36 @@ export function MapPane({ journey, caption, theme }: MapPaneProps) {
   const bounds = useMemo(() => L.latLngBounds([...points.values()]).pad(0.02), [points]);
 
   const latLng = useCallback((code: string): Point | null => points.get(code) ?? null, [points]);
+
+  const [journeyLines, setJourneyLines] = useState<JourneyLines | null>(null);
+
+  // Fetch the line each train leg runs along. Until they arrive, and for a leg with none, the leg
+  // is drawn between the stations it calls at.
+  useEffect(() => {
+    if (!journey) return;
+    let current = true;
+
+    void Promise.all(
+      journey.legs.map(async (leg, i): Promise<[number, Point[]] | null> => {
+        const from = points.get(leg.from);
+        const to = points.get(leg.to);
+        if (!isTrainLeg(leg) || !from || !to) return null;
+        const line = await lines.of(leg.trip);
+        const cut = line && cutLine(line, from, to);
+        return cut ? [i, cut] : null;
+      }),
+    ).then((found) => {
+      if (!current) return;
+      setJourneyLines({
+        journey,
+        legs: new Map(found.filter((entry): entry is [number, Point[]] => entry !== null)),
+      });
+    });
+
+    return () => {
+      current = false;
+    };
+  }, [journey, lines, points]);
 
   // Create the map once. Leaflet owns its DOM from here on.
   useEffect(() => {
@@ -102,20 +147,26 @@ export function MapPane({ journey, caption, theme }: MapPaneProps) {
     [latLng],
   );
 
-  // Redraw the selected journey, and frame it.
+  // Frame a journey when it is selected, rather than each time more of it is drawn.
+  useEffect(() => {
+    if (journey) fitJourney(journey);
+  }, [journey, fitJourney]);
+
+  // Redraw the selected journey.
   useEffect(() => {
     const layer = routeLayer.current;
     if (!layer) return;
     layer.clearLayers();
     if (!journey) return;
 
+    const legLines = journeyLines?.journey === journey ? journeyLines.legs : null;
     const { dim, panel } = MAP_COLORS[theme];
-    for (const leg of journey.legs) {
+    journey.legs.forEach((leg, i) => {
       const stops = (isTrainLeg(leg) ? leg.stops : [leg.from, leg.to]).filter((code) =>
         points.has(code),
       );
-      const track = stops.map((code) => points.get(code)!);
-      if (track.length < 2) continue;
+      const track = legLines?.get(i) ?? stops.map((code) => points.get(code)!);
+      if (track.length < 2) return;
       const color = isTrainLeg(leg) ? operatorColor(leg.toc) : dim;
 
       if (isTrainLeg(leg)) {
@@ -154,9 +205,8 @@ export function MapPane({ journey, caption, theme }: MapPaneProps) {
           })
           .addTo(layer);
       });
-    }
-    fitJourney(journey);
-  }, [journey, theme, fitJourney, points, stations]);
+    });
+  }, [journey, journeyLines, theme, points, stations]);
 
   const operators = journey
     ? [...new Map(journey.legs.filter(isTrainLeg).map((l) => [l.toc, l.operator]))]
@@ -165,9 +215,51 @@ export function MapPane({ journey, caption, theme }: MapPaneProps) {
     ? [...new Set(journey.legs.filter((l) => !isTrainLeg(l)).map((l) => l.mode))]
     : [];
 
+  // The map takes the height between the handle and the bottom of the page, leaving some of both.
+  const resize = (height: number) => {
+    const area = wrap.current?.parentElement?.getBoundingClientRect();
+    if (!area) return;
+    onResize(Math.round(Math.max(MIN_HEIGHT, Math.min(area.height - MIN_HEIGHT, height))));
+  };
+
+  const onHandleDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const bottom = wrap.current?.parentElement?.getBoundingClientRect().bottom;
+    if (bottom === undefined) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+
+    const onMove = (move: PointerEvent) => resize(bottom - move.clientY);
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onUp);
+      handle.removeEventListener('pointercancel', onUp);
+    };
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onUp);
+  };
+
+  const onHandleKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const height = wrap.current?.getBoundingClientRect().height ?? 0;
+    resize(height + (e.key === 'ArrowUp' ? 40 : -40));
+  };
+
   return (
-    <div className={styles.wrap}>
+    <div ref={wrap} className={styles.wrap}>
       <div ref={container} className={styles.map} />
+      <button
+        type="button"
+        className={styles.handle}
+        aria-label="Resize the map: drag, or use the up and down arrow keys"
+        title="Drag to resize the map"
+        onPointerDown={onHandleDown}
+        onKeyDown={onHandleKey}
+      >
+        <span />
+      </button>
 
       <div className={`${styles.overlay} ${styles.legend}`}>
         {caption && <div className={`${styles.legendRow} ${styles.legendHead}`}>{caption}</div>}

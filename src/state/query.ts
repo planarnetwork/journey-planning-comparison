@@ -33,8 +33,8 @@ export function initialQuery({ index, planners }: QuerySeed): QueryState {
     time: '08:00',
     via: '',
     avoid: '',
-    num: 4,
-    maxTransfers: 3,
+    num: 10,
+    maxTransfers: 8,
     planners: planners.map((planner) => planner.id),
   };
 }

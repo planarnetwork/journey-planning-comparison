@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { UnavailablePlanner } from '../feed/feed';
 import type { Planner, Threaded } from '../planners/types';
 import type { QueryAction, QueryState } from '../state/query';
@@ -37,6 +38,7 @@ export function Sidebar({
 }: SidebarProps) {
   const set = (field: keyof QueryState) => (value: string | number) =>
     dispatch({ type: 'set', field, value });
+  const [settingsOpen, setSettingsOpen] = useState<string | null>(null);
 
   const onEnter = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') onRun();
@@ -90,11 +92,6 @@ export function Sidebar({
           onChange={set('avoid')}
           onSubmit={onRun}
         />
-        <div className={styles.hint}>
-          Every field takes a group as readily as a station — London Terminals, Glasgow Cen/QSt —
-          and origin and destination take several places at once, comma separated. Either way it is
-          one search over the whole set, not one search each.
-        </div>
       </div>
 
       <div className={styles.section}>
@@ -102,22 +99,68 @@ export function Sidebar({
         <div className={styles.algorithms}>
           {planners.map((planner, i) => {
             const on = query.planners.includes(planner.id);
+            const workers = threaded.find((t) => t.id === planner.id);
+            const open = settingsOpen === planner.id;
             return (
-              <button
-                type="button"
-                key={planner.id}
-                className={on ? `${styles.algorithm} ${styles.algorithmOn}` : styles.algorithm}
-                style={{ '--h': plannerColor(planner) } as React.CSSProperties}
-                onClick={() => dispatch({ type: 'togglePlanner', id: planner.id })}
-                title={`${planner.pkg} ${planner.version}`}
-              >
-                <span className={styles.swatch} />
-                <span>
-                  <b>{planner.name}</b>
-                  <i>{planner.sub}</i>
-                </span>
-                <kbd>{i + 1}</kbd>
-              </button>
+              <div key={planner.id} className={styles.planner}>
+                <button
+                  type="button"
+                  className={on ? `${styles.algorithm} ${styles.algorithmOn}` : styles.algorithm}
+                  style={{ '--h': plannerColor(planner) } as React.CSSProperties}
+                  onClick={() => dispatch({ type: 'togglePlanner', id: planner.id })}
+                  title={`${planner.pkg} ${planner.version}`}
+                >
+                  <span className={styles.swatch} />
+                  <span>
+                    <b>{planner.name}</b>
+                    <i>{planner.sub}</i>
+                  </span>
+                  <kbd>{i + 1}</kbd>
+                </button>
+                {workers && choices.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.settingsToggle}
+                      aria-expanded={open}
+                      onClick={() => setSettingsOpen(open ? null : planner.id)}
+                    >
+                      {open ? '▾' : '▸'} settings · {threads.get(planner.id) ?? workers.threads}{' '}
+                      thread{(threads.get(planner.id) ?? workers.threads) === 1 ? '' : 's'}
+                    </button>
+                    {open && (
+                      <div className={styles.settings}>
+                        <div className={styles.threads}>
+                          <span className={styles.threadName}>Threads</span>
+                          <div className={styles.choices}>
+                            {choices.map((count) => (
+                              <button
+                                type="button"
+                                key={count}
+                                className={
+                                  count === (threads.get(planner.id) ?? workers.threads)
+                                    ? `${styles.choice} ${styles.choiceOn}`
+                                    : styles.choice
+                                }
+                                disabled={rebuilding}
+                                onClick={() => onThreads(workers, count)}
+                                title={`Scan on ${count} worker${count === 1 ? '' : 's'}`}
+                              >
+                                {count}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className={styles.hint}>
+                          {rebuilding
+                            ? 'rebuilding — each worker reads the feed again'
+                            : 'A worker holds a timetable of its own. Only searches that do not wait on each other — a via query’s onward legs — are spread over them.'}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             );
           })}
           {unavailable.map(({ planner, message }) => (
@@ -131,41 +174,6 @@ export function Sidebar({
           ))}
         </div>
       </div>
-
-      {threaded.length > 0 && choices.length > 1 && (
-        <div className={styles.section}>
-          <span className={styles.sectionLabel}>Threads</span>
-          {threaded.map((planner) => {
-            const on = threads.get(planner.id) ?? planner.threads;
-            return (
-              <div key={planner.id} className={styles.threads}>
-                <span className={styles.threadName}>{planner.name}</span>
-                <div className={styles.choices}>
-                  {choices.map((count) => (
-                    <button
-                      type="button"
-                      key={count}
-                      className={
-                        count === on ? `${styles.choice} ${styles.choiceOn}` : styles.choice
-                      }
-                      disabled={rebuilding}
-                      onClick={() => onThreads(planner, count)}
-                      title={`Scan on ${count} worker${count === 1 ? '' : 's'}`}
-                    >
-                      {count}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-          <div className={styles.hint}>
-            {rebuilding
-              ? 'rebuilding — each worker reads the feed again'
-              : 'A worker holds a timetable of its own. Only searches that do not wait on each other — a via query’s onward legs — are spread over them.'}
-          </div>
-        </div>
-      )}
 
       <div className={styles.section}>
         <span className={styles.sectionLabel}>Constraints</span>
@@ -197,16 +205,12 @@ export function Sidebar({
             />
           </div>
         </div>
-        <div className={styles.hint}>
-          Interchange time comes from the feed, per station, so there is no slider for it.
-        </div>
       </div>
 
       <div className={styles.run}>
         <button type="button" onClick={onRun}>
           Run comparison
         </button>
-        <div className={styles.hint}>⏎ in any field re-runs · 1–9 toggles planners</div>
       </div>
     </aside>
   );

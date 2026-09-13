@@ -162,18 +162,79 @@
   color: var(--dim);
 }
 
-.operators {
-  display: flex;
-  gap: 3px;
-  margin-top: 6px;
+.journeyHead .chevron {
+  width: 8px;
+  font-size: 9px;
+  color: var(--dimmer);
 }
 
-.operators s {
-  text-decoration: none;
+.ends {
+  margin: 3px 0 0 15px;
+  font: 400 10.5px / 1.3 var(--sans);
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The legs as one bar along the bottom of the journey, with a dot where each starts and ends and
+   the station's code beneath it. */
+.strip {
+  display: flex;
+  margin: 9px 7px 14px 22px;
+}
+
+.segment {
+  position: relative;
+  flex-basis: 0;
+  min-width: 26px;
   height: 3px;
-  flex: 1;
-  background: var(--o);
-  border-radius: 2px;
+  background: var(--o, var(--dim));
+}
+
+.segmentChange {
+  background: repeating-linear-gradient(90deg, var(--dim) 0 3px, transparent 3px 6px);
+}
+
+.segment::before,
+.segment::after {
+  content: "";
+  position: absolute;
+  top: -2.5px;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--o, var(--dim));
+  background: var(--panel);
+}
+
+.segment::before {
+  left: -4px;
+}
+
+.segment::after {
+  right: -4px;
+  z-index: 1;
+}
+
+.stopStart,
+.stopEnd {
+  position: absolute;
+  top: 8px;
+  font: 400 8.5px / 1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.stopStart {
+  left: 0;
+  transform: translateX(-50%);
+}
+
+.stopEnd {
+  right: 0;
+  transform: translateX(50%);
 }
 
 .legs {

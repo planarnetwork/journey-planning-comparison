@@ -1,6 +1,6 @@
 import { createPlanners } from '../planners';
 import type { LoadProgress, Planner } from '../planners/types';
-import { describeFeed } from './reader';
+import { describeFeed, type TripLines } from './reader';
 import { downloadFeed, FEED_URL } from './source';
 import type { FeedIndex, GroupIndex } from './types';
 
@@ -22,6 +22,8 @@ export interface FeedSession {
   unavailable: readonly UnavailablePlanner[];
   /** Trips in the feed, for the header to count. */
   trips: number;
+  /** The line each train runs along, for the map. */
+  lines: TripLines;
 }
 
 /**
@@ -96,7 +98,7 @@ async function load(url: string): Promise<FeedSession> {
   // The page's own reading first in the list, because it is the one everything else is named by.
   const page: FeedLoad = {
     label: 'This page',
-    sub: 'station names and groups',
+    sub: 'station names, groups and lines',
     progress: null,
     done: false,
   };
@@ -190,6 +192,7 @@ async function load(url: string): Promise<FeedSession> {
     planners: planners.filter((planner) => !out.has(planner.id)),
     unavailable,
     trips: described.trips,
+    lines: described.lines,
   };
   publish({ state: 'ready', session: feed });
   return feed;

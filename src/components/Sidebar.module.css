@@ -187,7 +187,37 @@
   color: var(--dimmer);
 }
 
-/* One row per planner that can be given workers: its name, and the counts to give it. */
+/* A planner, and beneath it any settings it has. */
+.planner {
+  display: flex;
+  flex-direction: column;
+}
+
+.settingsToggle {
+  align-self: flex-start;
+  margin: 3px 0 0 18px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--dimmer);
+  font: 400 9.5px / 1.2 var(--mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.settingsToggle:hover {
+  color: var(--fg);
+}
+
+.settings {
+  margin: 4px 0 2px 18px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel2);
+}
+
+/* The counts of workers a planner can be given. */
 .threads {
   display: grid;
   grid-template-columns: 1fr auto;
