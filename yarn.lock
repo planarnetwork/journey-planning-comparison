@@ -293,12 +293,31 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@gb-transit/gtfs-loader@npm:^1.4.0":
+  version: 1.4.0
+  resolution: "@gb-transit/gtfs-loader@npm:1.4.0"
+  dependencies:
+    "@gb-transit/gtfs-schema": "npm:^2.2.0"
+    fflate: "npm:^0.8.3"
+  checksum: 10c0/a701b04d6cf3027656ddfd6c6ecba04476cda8dc87f46d2b8eb6f961b0283c2cbdfd575557564154d8d60b95b01350fcea0cb5342da990bc1c71a7b5a8ccfdd4
+  languageName: node
+  linkType: hard
+
 "@gb-transit/gtfs-schema@npm:^2.1.0":
   version: 2.1.0
   resolution: "@gb-transit/gtfs-schema@npm:2.1.0"
   dependencies:
     temporal-polyfill: "npm:1.0.4"
   checksum: 10c0/ecadfc3f62e918a6c3d24b895c27bb0b342b8e44ba20213396f3a53eb059ad2a20ad3616037f6ef90de2966fa63fceaed1bd634fe6b44fa5c33230565a44b15a
+  languageName: node
+  linkType: hard
+
+"@gb-transit/gtfs-schema@npm:^2.2.0":
+  version: 2.2.0
+  resolution: "@gb-transit/gtfs-schema@npm:2.2.0"
+  dependencies:
+    temporal-polyfill: "npm:1.0.4"
+  checksum: 10c0/9be073c742efba3fd86b10e3d97aa7400a50a3a9ee28cc60a7d0282ac0abc79b814b3d4570e9a624c9a38cfb9420d3eb1770068720f59e9ee5021cace10fa5ae
   languageName: node
   linkType: hard
 
@@ -933,6 +952,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"connection-scan-algorithm@npm:3.0.0":
+  version: 3.0.0
+  resolution: "connection-scan-algorithm@npm:3.0.0"
+  dependencies:
+    "@gb-transit/gtfs-loader": "npm:^1.4.0"
+  checksum: 10c0/93e43bbf1f862af89bc65e2dc0811dc647bc569d896762fbcdee6de8695d507ca8973f0f792140be2983295379c418d305b6830c4dafa980ae7961ab19307596
+  languageName: node
+  linkType: hard
+
 "convert-source-map@npm:^2.0.0":
   version: 2.0.0
   resolution: "convert-source-map@npm:2.0.0"
@@ -1551,6 +1579,7 @@ __metadata:
     "@vitejs/plugin-react": "npm:^6.0.5"
     "@vitest/coverage-v8": "npm:^4.1.10"
     brotli-dec-wasm: "npm:2.3.2"
+    connection-scan-algorithm: "npm:3.0.0"
     jsdom: "npm:^30.0.1"
     leaflet: "npm:^1.9.4"
     raptor-journey-planner: "npm:5.1.0"

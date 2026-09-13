@@ -1,5 +1,6 @@
 import { PATTERN_DIRECTORY_URL, PATTERN_EXTENSION, PATTERN_FILE_URL } from '../feed/source';
 import type { FeedIndex } from '../feed/types';
+import { ConnectionScanPlanner } from './ConnectionScanPlanner';
 import { RaptorJourneyPlanner } from './RaptorJourneyPlanner';
 import { TransferPatternPlanner } from './TransferPatternPlanner';
 import type { Planner, PlannerQuery, PlannerResult, Threaded } from './types';
@@ -16,6 +17,7 @@ import type { Planner, PlannerQuery, PlannerResult, Threaded } from './types';
  */
 export const createPlanners = (): Planner[] => [
   new RaptorJourneyPlanner(),
+  new ConnectionScanPlanner(),
   new TransferPatternPlanner({
     id: 'tp-eager',
     name: 'Transfer patterns',

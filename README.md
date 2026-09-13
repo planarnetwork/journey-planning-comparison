@@ -18,6 +18,7 @@ yarn dev
 | Planner | Package | |
 | --- | --- | --- |
 | RAPTOR | [`raptor-journey-planner`](https://github.com/planarnetwork/raptor) | round-based search of the timetable |
+| Connection scan | [`connection-scan-algorithm`](https://github.com/planarnetwork/connection-scan-algorithm) | one pass over every connection, sorted by arrival |
 | Transfer patterns, eager | [`transfer-pattern-planner`](https://github.com/planarnetwork/transfer-pattern-planner) | holds the whole pattern set |
 | Transfer patterns, lazy | the same | fetches a station's patterns when a query asks |
 
