@@ -23,7 +23,8 @@
     "raptor-journey-planner": "5.1.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "transfer-pattern-planner": "3.2.0"
+    "transfer-pattern-planner": "3.2.0",
+    "trex-planner": "^0.2.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.8",

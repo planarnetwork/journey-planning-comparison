@@ -19,6 +19,7 @@ yarn dev
 | --- | --- | --- |
 | RAPTOR | [`raptor-journey-planner`](https://github.com/planarnetwork/raptor) | round-based search of the timetable |
 | Connection scan | [`connection-scan-algorithm`](https://github.com/planarnetwork/connection-scan-algorithm) | one pass over every connection, sorted by arrival |
+| T-REX | [`trex-planner`](https://github.com/planarnetwork/trex) | finds the changes worth making for a date, then searches only those |
 | Transfer patterns, eager | [`transfer-pattern-planner`](https://github.com/planarnetwork/transfer-pattern-planner) | holds the whole pattern set |
 | Transfer patterns, lazy | the same | fetches a station's patterns when a query asks |
 
@@ -78,7 +79,7 @@ reads them too**, in `src/feed/reader.worker.ts`, for the things that are nobody
 station names in the autocomplete, the groups a query may be asked in, the operator a leg belongs
 to, and the line each train runs along.
 
-That is four readings of the same 21MB, about two and a half seconds and four hundred megabytes
+That is six readings of the same 21MB, about two and a half seconds and four hundred megabytes
 each, and they all happen at once on separate cores. It is plainly wasteful and it is deliberate.
 The alternative is for the page to ask whichever planner happened to load for whatever it needs,
 which means a planner's worker protocol grows a field every time the page wants something new out
@@ -94,7 +95,8 @@ are known by the same ids. `src/feed/buildIndex.ts` is what turns the feed's sto
 those names, walking `parentStation` to find which station a platform belongs to.
 
 A planner is loaded without a date, so any day in the feed's published window plans without loading
-again — about 100MB more than a single day would cost, and worth it.
+again — about 100MB more than a single day would cost, and worth it. T-REX is loaded without one
+too, but prepares each date before it can plan on it (below).
 
 ## Station groups
 
@@ -124,6 +126,14 @@ The earlier version of this app ran five hand-rolled algorithms over a synthetic
 reported how much work each did — stops settled, edges relaxed, rounds. A published package exposes
 no such counters, so the columns report wall-clock time and the number of searches a planner needed
 to answer with, and nothing that would have to be invented.
+
+**T-REX's time does not include preparing the date.** Before the first query on a date it finds the
+changes worth making between that day's trains, on as many as eight workers. That takes a few
+seconds on a desktop with eight cores to spare and about a quarter of a minute on one, and is what buys the
+query time. The page waits for it before it times any planner, and shows what it took beside the
+T-REX column. The last three dates prepared are kept, at about 60MB each. T-REX also answers a
+profile of several departures with one range query where the others search again for each, and it
+does not carry on to the next morning's trains, so a late search finds less.
 
 Two constraints are applied to results rather than to the search, because the package takes neither:
 a station to avoid, and a maximum number of changes. Interchange time comes from the feed, per

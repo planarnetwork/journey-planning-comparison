@@ -36,6 +36,8 @@ export interface PlannerRun {
   journeys: Journey[];
   /** Searches run to build the profile — one planner may need several where another needs one. */
   queries: number;
+  /** Something a passenger should know about this answer. */
+  note?: string;
 }
 
 /**
@@ -63,6 +65,12 @@ export interface Planner {
    * reading of it, and what a planner holds to plan with is its own business.
    */
   load(bytes: ArrayBuffer, onProgress?: (progress: LoadProgress) => void): Promise<void>;
+
+  /**
+   * For a planner which has work to do on a date before it can plan on it: do it, if it has not,
+   * and say how long that date's took. Waited for before the query is timed.
+   */
+  prepare?(date: Date): Promise<number>;
 
   plan(query: PlannerQuery, feed: FeedIndex): Promise<PlannerRun>;
 
@@ -95,6 +103,9 @@ export interface PlannerResult {
   ms: number;
   journeys: Journey[];
   queries: number;
+  note?: string;
+  /** What preparing the query's date took, for a planner which prepares one. */
+  preparedMs?: number;
   /** Set when the planner refused the query — an out-of-range date, say. */
   error?: string;
 }

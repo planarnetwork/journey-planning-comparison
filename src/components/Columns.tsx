@@ -89,6 +89,11 @@ const Column = memo(function Column({
           <span className={styles.stat}>
             <b>{journeys.length}</b> found
           </span>
+          {result.preparedMs !== undefined && (
+            <span className={styles.stat} title="Once for each date, and not in the time beside it">
+              date prepared in <b>{(result.preparedMs / 1000).toFixed(1)}</b> s
+            </span>
+          )}
         </div>
       </div>
 
@@ -97,6 +102,7 @@ const Column = memo(function Column({
         {!result.error && journeys.length === 0 && (
           <div className={styles.empty}>no itinerary within the current constraints</div>
         )}
+        {result.note && <div className={styles.empty}>{result.note}</div>}
         {journeys.map((journey, index) => {
           const selected = selectedIndex === index;
           const key = `${planner.id}|${index}`;
