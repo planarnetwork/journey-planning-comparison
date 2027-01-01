@@ -34,7 +34,7 @@ would be comparing the conversion rather than the algorithms.
 
 ## Deploying
 
-Pushing to `main` publishes to <https://planarnetwork.github.io/journey-planning-comparison/> via
+Pushing to `master` publishes to <https://planarnetwork.github.io/journey-planning-comparison/> via
 `.github/workflows/pages.yml`. The deploy carries no feed and so never goes stale.
 
 ## Where the feed comes from
@@ -60,13 +60,8 @@ The transfer patterns are published beside the feed, as one file for the eager p
 directory of one file per station for the lazy one. `VITE_FEED_URL`, `VITE_PATTERN_FILE_URL` and
 `VITE_PATTERN_DIRECTORY_URL` point any of them somewhere else.
 
-**Neither transfer-pattern planner works in a browser yet.** The patterns are brotli compressed and
-`transfer-pattern-planner` 3.1.0 reads them with `DecompressionStream("brotli")`, which no browser
-has — Chrome 152 answers `Unsupported compression format: 'brotli'`. Its documented way round that,
-serving the file with `Content-Encoding: br`, does not help either: the browser decodes the body but
-strips the header, so the package cannot tell it has already been decoded and decompresses it again.
-Both are left listed in the sidebar as unavailable, with the reason, and the comparison runs without
-them.
+A pattern file may be gzip or brotli. No browser can decompress brotli itself, so the worker carries a
+decoder for it (`src/planners/brotli.ts`), which is only fetched when a file turns out to need it.
 
 ## Who reads the feed
 
@@ -105,6 +100,9 @@ London Terminals, Birmingham Stns, a travelcard zone — and origin and destinat
 places at once, comma separated. Either way it is **one** search over the whole set rather than one
 search per station: both packages plan between a set of origins and a set of destinations, and the
 query count beside the clock shows it staying at one.
+
+A journey to a group is the best to any station in it, whichever that is, so a slower one to another
+station of the group is not listed.
 
 The feed publishes these as GTFS Fares v2 areas, because GTFS has no station of stations:
 `parent_station` is forbidden on a station and the hierarchy is one level deep, so London Terminals

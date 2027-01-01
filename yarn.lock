@@ -283,26 +283,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gb-transit/gtfs-loader@npm:^1.1.0, @gb-transit/gtfs-loader@npm:^1.2.0":
-  version: 1.2.0
-  resolution: "@gb-transit/gtfs-loader@npm:1.2.0"
-  dependencies:
-    "@gb-transit/gtfs-schema": "npm:^2.1.0"
-    fflate: "npm:^0.8.3"
-  checksum: 10c0/b81dbcef40160f5debf0f9db6df2614710f08434a024964a5c496e141da75befc51bdd64021df1674945ecf8146622d4924becfe088a351ad19b29d1dcb85455
-  languageName: node
-  linkType: hard
-
-"@gb-transit/gtfs-loader@npm:^1.4.0":
-  version: 1.4.0
-  resolution: "@gb-transit/gtfs-loader@npm:1.4.0"
-  dependencies:
-    "@gb-transit/gtfs-schema": "npm:^2.2.0"
-    fflate: "npm:^0.8.3"
-  checksum: 10c0/a701b04d6cf3027656ddfd6c6ecba04476cda8dc87f46d2b8eb6f961b0283c2cbdfd575557564154d8d60b95b01350fcea0cb5342da990bc1c71a7b5a8ccfdd4
-  languageName: node
-  linkType: hard
-
 "@gb-transit/gtfs-loader@npm:^1.8.0":
   version: 1.8.0
   resolution: "@gb-transit/gtfs-loader@npm:1.8.0"
@@ -313,21 +293,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gb-transit/gtfs-schema@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "@gb-transit/gtfs-schema@npm:2.1.0"
+"@gb-transit/gtfs-loader@npm:^1.9.0":
+  version: 1.9.0
+  resolution: "@gb-transit/gtfs-loader@npm:1.9.0"
   dependencies:
-    temporal-polyfill: "npm:1.0.4"
-  checksum: 10c0/ecadfc3f62e918a6c3d24b895c27bb0b342b8e44ba20213396f3a53eb059ad2a20ad3616037f6ef90de2966fa63fceaed1bd634fe6b44fa5c33230565a44b15a
-  languageName: node
-  linkType: hard
-
-"@gb-transit/gtfs-schema@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@gb-transit/gtfs-schema@npm:2.2.0"
-  dependencies:
-    temporal-polyfill: "npm:1.0.4"
-  checksum: 10c0/9be073c742efba3fd86b10e3d97aa7400a50a3a9ee28cc60a7d0282ac0abc79b814b3d4570e9a624c9a38cfb9420d3eb1770068720f59e9ee5021cace10fa5ae
+    "@gb-transit/gtfs-schema": "npm:^2.3.0"
+    fflate: "npm:^0.8.3"
+  checksum: 10c0/85ccac62a8fa893c2d62ec6fa5fa596039f4b2736fe730db08dff8deec66139c51df760b43b41521e5f2b55a166a6d68da85299484658c45510c2b1f514d22e7
   languageName: node
   linkType: hard
 
@@ -971,12 +943,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"connection-scan-algorithm@npm:3.0.0":
-  version: 3.0.0
-  resolution: "connection-scan-algorithm@npm:3.0.0"
+"connection-scan-algorithm@npm:4.0.0, connection-scan-algorithm@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "connection-scan-algorithm@npm:4.0.0"
   dependencies:
-    "@gb-transit/gtfs-loader": "npm:^1.4.0"
-  checksum: 10c0/93e43bbf1f862af89bc65e2dc0811dc647bc569d896762fbcdee6de8695d507ca8973f0f792140be2983295379c418d305b6830c4dafa980ae7961ab19307596
+    "@gb-transit/gtfs-loader": "npm:^1.9.0"
+  checksum: 10c0/c77971a5a8d69e23873828343c41ebed6f30f2baa3793fdf756a28feb18e27ae03eefac322bf2aac18e16a8c801c7deea89399e5d0ad67184460d7a5a65d224f
   languageName: node
   linkType: hard
 
@@ -1587,7 +1559,7 @@ __metadata:
     "@biomejs/biome": "npm:^2.5.8"
     "@fontsource/ibm-plex-mono": "npm:^5.3.0"
     "@fontsource/ibm-plex-sans": "npm:^5.3.0"
-    "@gb-transit/gtfs-loader": "npm:^1.4.0"
+    "@gb-transit/gtfs-loader": "npm:^1.9.0"
     "@testing-library/dom": "npm:^10.4.1"
     "@testing-library/jest-dom": "npm:^7.0.1"
     "@testing-library/react": "npm:^16.3.2"
@@ -1598,13 +1570,13 @@ __metadata:
     "@vitejs/plugin-react": "npm:^6.0.5"
     "@vitest/coverage-v8": "npm:^4.1.10"
     brotli-dec-wasm: "npm:2.3.2"
-    connection-scan-algorithm: "npm:3.0.0"
+    connection-scan-algorithm: "npm:4.0.0"
     jsdom: "npm:^30.0.1"
     leaflet: "npm:^1.9.4"
-    raptor-journey-planner: "npm:5.1.0"
+    raptor-journey-planner: "npm:6.0.0"
     react: "npm:^19.2.8"
     react-dom: "npm:^19.2.8"
-    transfer-pattern-planner: "npm:3.2.0"
+    transfer-pattern-planner: "npm:3.4.0"
     trex-planner: "npm:^0.2.0"
     typescript: "npm:^7.0.2"
     vite: "npm:^8.2.1"
@@ -1612,12 +1584,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"raptor-journey-planner@npm:5.1.0, raptor-journey-planner@npm:^5.0.1":
-  version: 5.1.0
-  resolution: "raptor-journey-planner@npm:5.1.0"
+"raptor-journey-planner@npm:6.0.0, raptor-journey-planner@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "raptor-journey-planner@npm:6.0.0"
   dependencies:
-    "@gb-transit/gtfs-loader": "npm:^1.2.0"
-  checksum: 10c0/743cae49c866bab4091043e339bafbb6d3984a2f4b9a1acc85db95a71b08c2f1e9d3351a0e28f9d5ac2b02f779c028c0979b364148b3a82b1b95744f55e79591
+    "@gb-transit/gtfs-loader": "npm:^1.9.0"
+  checksum: 10c0/08184166b1e577106393f1d21ba947b370a5ec707ef39e2f8280dafe9076050cbceb99a8a778b1d0010982e83f1e306d0e69e25c29e6f2b13b0ebdfd9c81d771
   languageName: node
   linkType: hard
 
@@ -1809,16 +1781,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"temporal-polyfill@npm:1.0.4":
-  version: 1.0.4
-  resolution: "temporal-polyfill@npm:1.0.4"
-  dependencies:
-    temporal-spec: "npm:1.0.1"
-    temporal-utils: "npm:1.0.2"
-  checksum: 10c0/b93905805462090e94069841bfa99d162aaec07766a2fa4a8aed28159e3c3296c03a3224b5c6ea14cc65890f299094b21d1702ee6d3cd15cdaae967c22809b33
-  languageName: node
-  linkType: hard
-
 "temporal-polyfill@npm:1.0.6":
   version: 1.0.6
   resolution: "temporal-polyfill@npm:1.0.6"
@@ -1833,13 +1795,6 @@ __metadata:
   version: 1.0.1
   resolution: "temporal-spec@npm:1.0.1"
   checksum: 10c0/99f6bfe4a8e59cd0664d0e97706798a1e10d42b1b682da9b60778a4cb9a23362da01ea3d83a674ef426ed743bbab835e2e3d1acea5d2d4a9eabe33863237b014
-  languageName: node
-  linkType: hard
-
-"temporal-utils@npm:1.0.2":
-  version: 1.0.2
-  resolution: "temporal-utils@npm:1.0.2"
-  checksum: 10c0/062cacb33662e4e2547e1ebea98e994d3835d98bf528744256714cd0c4219d43ffd526a500bbce12392468f802a01de058885e8d73453c11ed7ca67fa6e327fb
   languageName: node
   linkType: hard
 
@@ -1917,13 +1872,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"transfer-pattern-planner@npm:3.2.0":
-  version: 3.2.0
-  resolution: "transfer-pattern-planner@npm:3.2.0"
+"transfer-pattern-planner@npm:3.4.0":
+  version: 3.4.0
+  resolution: "transfer-pattern-planner@npm:3.4.0"
   dependencies:
-    "@gb-transit/gtfs-loader": "npm:^1.1.0"
-    raptor-journey-planner: "npm:^5.0.1"
-  checksum: 10c0/1e44de6307d538e5397aed473219aacf10d8048351308c28136cef8b9f16b7d900866852b3b2fb9f7a129e1df349f9d1aafa19b811d300b94ffac5de9694d2df
+    "@gb-transit/gtfs-loader": "npm:^1.9.0"
+    connection-scan-algorithm: "npm:^4.0.0"
+    raptor-journey-planner: "npm:^6.0.0"
+  checksum: 10c0/a375c320897cf362c5f31a949d51fb79c51f94f743143e8d10278dde3336c0873b8d802845ecaf014d6233645d064356268f84ecc566492a1edf1f327dc9c179
   languageName: node
   linkType: hard
 
