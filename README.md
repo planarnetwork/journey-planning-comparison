@@ -128,7 +128,7 @@ no such counters, so the columns report wall-clock time and the number of search
 to answer with, and nothing that would have to be invented.
 
 **T-REX's time does not include preparing the date.** Before the first query on a date it finds the
-changes worth making between that day's trains, on as many as eight workers. That takes a few
+changes worth making between that day's trains, on as many workers as its settings say. That takes a few
 seconds on a desktop with eight cores to spare and about a quarter of a minute on one, and is what buys the
 query time. The page waits for it before it times any planner, and shows what it took beside the
 T-REX column. The last three dates prepared are kept, at about 60MB each. T-REX also answers a

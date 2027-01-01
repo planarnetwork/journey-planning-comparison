@@ -19,7 +19,7 @@ import type { Planner, PlannerQuery, PlannerResult, Threaded } from './types';
 export const createPlanners = (): Planner[] => [
   new RaptorJourneyPlanner(),
   new ConnectionScanPlanner(),
-  new TrexPlanner(),
+  new TrexPlanner(Math.max(...threadChoices())),
   new TransferPatternPlanner({
     id: 'tp-eager',
     name: 'Transfer patterns',

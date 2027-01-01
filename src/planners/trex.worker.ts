@@ -14,8 +14,6 @@ import type { TrexMessage, TrexRequest, TrexResponse } from './trex.protocol';
 
 /** Each prepared date is a timetable and its transfers, so only the last few asked for are kept. */
 const DATES_KEPT = 3;
-/** The most workers a date is prepared on. Each is posted a copy of the timetable. */
-const THREADS = 8;
 
 interface Prepared {
   departAfter: DepartAfterQuery;
@@ -24,6 +22,8 @@ interface Prepared {
 }
 
 let gtfs: GtfsData | undefined;
+/** The workers a date is prepared on. Each is posted a copy of the timetable. */
+let threads = 1;
 /** Least recently asked for first. */
 const dates = new Map<number, Promise<Prepared>>();
 /** One date is prepared at a time, as each takes every worker there is. */
@@ -55,6 +55,13 @@ async function handle(request: TrexRequest): Promise<TrexResponse> {
   if (request.type === 'load') {
     await load(request.bytes);
     return { id, type: 'loaded' };
+  }
+
+  if (request.type === 'threads') {
+    threads = request.threads;
+    // prepared again when next asked for, so that the time it took is on this many
+    dates.clear();
+    return { id, type: 'threadsSet' };
   }
 
   const prepared = await dateOf(request.date);
@@ -110,10 +117,8 @@ async function prepareDate(date: number): Promise<Prepared> {
 
   const started = performance.now();
   // Not every browser lets a worker start workers of its own.
-  const threads =
-    typeof Worker === 'undefined' ? 1 : Math.min(THREADS, navigator.hardwareConcurrency || 1);
   const data = await prepare(gtfs, localDate(date), {
-    threads,
+    threads: typeof Worker === 'undefined' ? 1 : threads,
     createWorker: () =>
       new Worker(new URL('./trexPrepare.worker.ts', import.meta.url), { type: 'module' }),
   });

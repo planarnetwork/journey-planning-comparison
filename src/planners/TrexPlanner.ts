@@ -4,7 +4,7 @@ import { toDateNumber } from '../journey/time';
 import { HORIZON_MINUTES, type Range, runRangeQuery, type Search } from './profile';
 import type { PlainJourney } from './toJourney';
 import { isEvent, type TrexCommand, type TrexMessage, type TrexResponse } from './trex.protocol';
-import type { LoadProgress, Planner, PlannerQuery, PlannerRun } from './types';
+import type { LoadProgress, Planner, PlannerQuery, PlannerRun, Threaded } from './types';
 
 const LATE =
   'T-REX plans one date at a time, so it does not carry on to the next morning’s trains.';
@@ -16,13 +16,15 @@ const LATE =
  * changes worth making between that day's trains, which is what `prepare` is. A query then follows
  * only those, and a range query answers a profile of several departures in one search.
  */
-export class TrexPlanner implements Planner {
+export class TrexPlanner implements Planner, Threaded {
   readonly id = 'trex';
   readonly name = 'T-REX';
   readonly sub = 'precomputed transfers, prepared by date';
   readonly pkg = 'trex-planner';
   readonly version = version;
   readonly hue = 250;
+  readonly threadsHint =
+    'A date is prepared on these workers, and prepared again when the number changes. A search runs on one.';
 
   private worker: Worker | undefined;
   private readonly pending = new Map<
@@ -31,6 +33,12 @@ export class TrexPlanner implements Planner {
   >();
   private onProgress: ((progress: LoadProgress) => void) | undefined;
   private nextId = 1;
+
+  constructor(private count: number) {}
+
+  get threads(): number {
+    return this.count;
+  }
 
   async load(bytes: ArrayBuffer, onProgress?: (progress: LoadProgress) => void): Promise<void> {
     const worker = new Worker(new URL('./trex.worker.ts', import.meta.url), { type: 'module' });
@@ -42,9 +50,16 @@ export class TrexPlanner implements Planner {
     try {
       const response = await this.send({ type: 'load', bytes });
       if (response.type !== 'loaded') throw new Error(message(response));
+      await this.setThreads(this.count);
     } finally {
       this.onProgress = undefined;
     }
+  }
+
+  async setThreads(count: number): Promise<void> {
+    const response = await this.send({ type: 'threads', threads: count });
+    if (response.type !== 'threadsSet') throw new Error(message(response));
+    this.count = count;
   }
 
   async prepare(date: Date): Promise<number> {

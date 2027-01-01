@@ -30,6 +30,8 @@ export class RaptorJourneyPlanner implements Planner, Threaded {
   readonly pkg = 'raptor-journey-planner';
   readonly version = version;
   readonly hue = 65;
+  readonly threadsHint =
+    'A worker holds a timetable of its own. Only searches that do not wait on each other — a via query’s onward legs — are spread over them.';
 
   private clients: PlannerClient[] = [];
   private pool: ParallelDepartAfterQuery | undefined;
