@@ -54,8 +54,8 @@ async function handle(request: ConnectionScanRequest): Promise<ConnectionScanRes
 }
 
 async function load(id: number, bytes: ArrayBuffer): Promise<ConnectionScanResponse> {
-  // The loader the package re-exports rather than the app's own, which is an older release: the
-  // feed has to be read by the copy that puts it into connections.
+  // The loader the package re-exports rather than the app's own: the feed has to be read by the
+  // copy that puts it into connections.
   const feed = await loadGTFS(new Uint8Array(bytes), {
     onProgress: (p) => {
       scope.postMessage({
