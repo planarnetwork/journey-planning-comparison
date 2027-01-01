@@ -91,7 +91,7 @@ const Column = memo(function Column({
           </span>
           {result.preparedMs !== undefined && (
             <span className={styles.stat} title="Once for each date, and not in the time beside it">
-              date prepared in <b>{(result.preparedMs / 1000).toFixed(1)}</b> s
+              prep <b>{(result.preparedMs / 1000).toFixed(1)}s</b>
             </span>
           )}
         </div>
