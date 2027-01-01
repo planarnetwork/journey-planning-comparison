@@ -147,7 +147,7 @@ export function Sidebar({
                                 }
                                 disabled={rebuilding}
                                 onClick={() => onThreads(workers, count)}
-                                title={`Scan on ${count} worker${count === 1 ? '' : 's'}`}
+                                title={`Use ${count} worker${count === 1 ? '' : 's'}`}
                               >
                                 {count}
                               </button>
@@ -157,7 +157,7 @@ export function Sidebar({
                         <div className={styles.hint}>
                           {rebuilding
                             ? 'rebuilding — each worker reads the feed again'
-                            : 'A worker holds a timetable of its own. Only searches that do not wait on each other — a via query’s onward legs — are spread over them.'}
+                            : workers.threadsHint}
                         </div>
                       </div>
                     )}

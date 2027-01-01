@@ -4,6 +4,7 @@ import type { LoadProgress } from './types';
 /** Dates are YYYYMMDD numbers, as the feed writes them, and times seconds after midnight. */
 export type TrexRequest =
   | { id: number; type: 'load'; bytes: ArrayBuffer }
+  | { id: number; type: 'threads'; threads: number }
   | { id: number; type: 'prepare'; date: number }
   | {
       id: number;
@@ -32,6 +33,7 @@ export type TrexCommand = TrexRequest extends infer R
 
 export type TrexResponse =
   | { id: number; type: 'loaded' }
+  | { id: number; type: 'threadsSet' }
   /** `ms` is what preparing the date took, whenever that was. */
   | { id: number; type: 'prepared'; ms: number }
   | { id: number; type: 'planned'; journeys: PlainJourney[] }
