@@ -6,7 +6,7 @@ import { type PlainJourney, toJourney } from './toJourney';
 import type { PlannerQuery, PlannerRun } from './types';
 
 /** Give up rather than search more than this far past the requested departure. */
-const HORIZON_MINUTES = 720;
+export const HORIZON_MINUTES = 720;
 
 /**
  * One earliest-arrival search, as every planner here happens to offer: the first journeys departing
@@ -19,6 +19,23 @@ export type Search = (
   seconds: number,
 ) => Promise<PlainJourney[]>;
 
+/** A range query: every journey no other beats which leaves between two times. */
+export type Range = (
+  origins: string[],
+  destinations: string[],
+  date: Date,
+  from: number,
+  to: number,
+) => Promise<PlainJourney[]>;
+
+/** The first `count` journeys leaving at or after `from`, however a planner comes by them. */
+type Profile = (
+  origins: readonly string[],
+  destinations: readonly string[],
+  from: number,
+  count: number,
+) => Promise<PlannerRun>;
+
 /**
  * Turn a depart-after search into an answer to the workbench's query.
  *
@@ -27,16 +44,44 @@ export type Search = (
  * profiles stitched together. That is the same for either of them, so it lives here rather than
  * being written twice, and it is why the comparison reports a query count beside the clock.
  */
-export async function runProfileQuery(
+export function runProfileQuery(
   search: Search,
   query: PlannerQuery,
   feed: FeedIndex,
 ): Promise<PlannerRun> {
+  return runViaQuery(
+    (origins, destinations, from, count) =>
+      profile(search, feed, origins, destinations, from, count, query),
+    query,
+  );
+}
+
+/**
+ * The same answer from a planner with a range query, which finds several departures in one search.
+ * A single journey, as the second half of a via query wants, is still a depart-after search: the
+ * first to leave in a window is not the first to arrive.
+ */
+export function runRangeQuery(
+  range: Range,
+  search: Search,
+  query: PlannerQuery,
+  feed: FeedIndex,
+): Promise<PlannerRun> {
+  return runViaQuery(
+    (origins, destinations, from, count) =>
+      count === 1
+        ? profile(search, feed, origins, destinations, from, count, query)
+        : rangeProfile(range, feed, origins, destinations, from, count, query),
+    query,
+  );
+}
+
+async function runViaQuery(profileOf: Profile, query: PlannerQuery): Promise<PlannerRun> {
   if (query.via.length === 0) {
-    return profile(search, feed, query.origins, query.destinations, query.time, query.num, query);
+    return profileOf(query.origins, query.destinations, query.time, query.num);
   }
 
-  const first = await profile(search, feed, query.origins, query.via, query.time, query.num, query);
+  const first = await profileOf(query.origins, query.via, query.time, query.num);
 
   // The onward searches know their own departure time, so none of them is waiting on another and
   // they all go out at once: a planner with a pool of workers spreads them over it, and one with a
@@ -48,9 +93,7 @@ export async function runProfileQuery(
   const onward = await Promise.all(
     first.journeys.map((leg) => {
       const arrived = leg.legs[leg.legs.length - 1]?.to;
-      return arrived === undefined
-        ? null
-        : profile(search, feed, [arrived], query.destinations, leg.arr, 1, query);
+      return arrived === undefined ? null : profileOf([arrived], query.destinations, leg.arr, 1);
     }),
   );
 
@@ -92,6 +135,49 @@ const seen = (journeys: readonly Journey[], journey: Journey): boolean =>
 const beats = (a: Journey, b: Journey): boolean =>
   a.dep >= b.dep && a.arr <= b.arr && a.transfers <= b.transfers;
 
+/** Add a journey to those kept, unless the constraints or one already there rule it out. */
+function keep(journeys: Journey[], journey: Journey, query: PlannerQuery): void {
+  if (!allowed(journey, query) || journeys.some((kept) => beats(kept, journey))) return;
+
+  // A search answers with the earliest arrival, not the latest departure that makes it, so a
+  // later search can leave later and still arrive with the journey an earlier one found.
+  for (let i = journeys.length - 1; i >= 0; i--) {
+    if (beats(journey, journeys[i]!)) journeys.splice(i, 1);
+  }
+  journeys.push(journey);
+}
+
+const firstOf = (journeys: Journey[], count: number): Journey[] =>
+  journeys.sort((a, b) => a.dep - b.dep || a.arr - b.arr).slice(0, count);
+
+const toJourneys = (plain: PlainJourney[], feed: FeedIndex): Journey[] =>
+  plain
+    .map((journey) => toJourney(journey, feed))
+    .filter((journey): journey is Journey => journey !== null);
+
+async function rangeProfile(
+  range: Range,
+  feed: FeedIndex,
+  origins: readonly string[],
+  destinations: readonly string[],
+  from: number,
+  count: number,
+  query: PlannerQuery,
+): Promise<PlannerRun> {
+  const plain = await range(
+    [...origins],
+    [...destinations],
+    query.date,
+    toSeconds(from),
+    toSeconds(from + HORIZON_MINUTES),
+  );
+  const journeys: Journey[] = [];
+
+  for (const journey of toJourneys(plain, feed)) keep(journeys, journey, query);
+
+  return { journeys: firstOf(journeys, count), queries: 1 };
+}
+
 /**
  * Ask for the first journeys after `from`, then again from a minute after the earliest of them,
  * until there are `count` distinct departures or the day runs out.
@@ -118,21 +204,10 @@ async function profile(
     const plain = await search(fromStations, toStations, query.date, toSeconds(time));
     queries++;
 
-    const found = plain
-      .map((journey) => toJourney(journey, feed))
-      .filter((journey): journey is Journey => journey !== null);
+    const found = toJourneys(plain, feed);
     if (found.length === 0) break;
 
-    for (const journey of found) {
-      if (!allowed(journey, query) || journeys.some((kept) => beats(kept, journey))) continue;
-
-      // A search answers with the earliest arrival, not the latest departure that makes it, so a
-      // later search can leave later and still arrive with the journey an earlier one found.
-      for (let i = journeys.length - 1; i >= 0; i--) {
-        if (beats(journey, journeys[i]!)) journeys.splice(i, 1);
-      }
-      journeys.push(journey);
-    }
+    for (const journey of found) keep(journeys, journey, query);
 
     // Step past the earliest departure found, whether or not the constraints kept it — a journey
     // filtered out here must not stop the search from reaching the ones after it.
@@ -142,8 +217,7 @@ async function profile(
     if (time > from + HORIZON_MINUTES) break;
   }
 
-  journeys.sort((a, b) => a.dep - b.dep || a.arr - b.arr);
-  return { journeys: journeys.slice(0, count), queries };
+  return { journeys: firstOf(journeys, count), queries };
 }
 
 /**

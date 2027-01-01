@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedIndex } from '../feed/types';
-import { runProfileQuery, type Search } from './profile';
+import { runProfileQuery, runRangeQuery, type Search } from './profile';
 import type { PlainJourney } from './toJourney';
 import type { PlannerQuery } from './types';
 
@@ -195,5 +195,34 @@ describe('runProfileQuery', () => {
 
     expect(run.journeys).toHaveLength(1);
     expect(run.journeys[0]!.arr).toBe(780);
+  });
+});
+
+describe('runRangeQuery', () => {
+  const window = () => Promise.resolve([service('KGX', 'PLY', 490, 700)]);
+
+  it('answers several departures in one search, without those another beats', async () => {
+    const range = () =>
+      Promise.resolve([
+        service('KGX', 'PLY', 500, 710),
+        service('KGX', 'PLY', 490, 720),
+        service('KGX', 'PLY', 520, 730),
+        service('KGX', 'PLY', 540, 750),
+      ]);
+    const search = () => Promise.reject(new Error('not asked'));
+
+    const run = await runRangeQuery(range, search, query({ num: 2 }), index);
+
+    expect(run.journeys.map((journey) => journey.dep)).toEqual([500, 520]);
+    expect(run.queries).toBe(1);
+  });
+
+  it('asks for a single journey with a depart-after search', async () => {
+    const { search, calls } = recording(60);
+
+    const run = await runRangeQuery(window, search, query({ num: 1 }), index);
+
+    expect(run.journeys).toHaveLength(1);
+    expect(calls).toHaveLength(1);
   });
 });

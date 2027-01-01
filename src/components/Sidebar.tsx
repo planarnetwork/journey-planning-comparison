@@ -19,6 +19,8 @@ interface SidebarProps {
   choices: readonly number[];
   /** A planner is rebuilding its workers, so nothing can be asked of it yet. */
   rebuilding: boolean;
+  /** A planner is preparing the query's date, which takes long enough to need saying. */
+  preparing: boolean;
   dispatch: (action: QueryAction) => void;
   onRun: () => void;
   onThreads: (planner: Planner & Threaded, count: number) => void;
@@ -32,6 +34,7 @@ export function Sidebar({
   threads,
   choices,
   rebuilding,
+  preparing,
   dispatch,
   onRun,
   onThreads,
@@ -209,7 +212,7 @@ export function Sidebar({
 
       <div className={styles.run}>
         <button type="button" onClick={onRun}>
-          Run comparison
+          {preparing ? 'Preparing the date…' : 'Run comparison'}
         </button>
       </div>
     </aside>

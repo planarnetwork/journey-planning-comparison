@@ -3,6 +3,7 @@ import type { FeedIndex } from '../feed/types';
 import { ConnectionScanPlanner } from './ConnectionScanPlanner';
 import { RaptorJourneyPlanner } from './RaptorJourneyPlanner';
 import { TransferPatternPlanner } from './TransferPatternPlanner';
+import { TrexPlanner } from './TrexPlanner';
 import type { Planner, PlannerQuery, PlannerResult, Threaded } from './types';
 
 /**
@@ -18,6 +19,7 @@ import type { Planner, PlannerQuery, PlannerResult, Threaded } from './types';
 export const createPlanners = (): Planner[] => [
   new RaptorJourneyPlanner(),
   new ConnectionScanPlanner(),
+  new TrexPlanner(),
   new TransferPatternPlanner({
     id: 'tp-eager',
     name: 'Transfer patterns',
@@ -53,6 +55,30 @@ export const THREAD_CHOICES = [1, 2, 4, 8] as const;
  */
 export function threadChoices(cores = navigator.hardwareConcurrency || 1): number[] {
   return THREAD_CHOICES.filter((count) => count === 1 || count <= cores);
+}
+
+/**
+ * Have every planner which prepares a date prepare this one, one at a time, before any is timed.
+ * The times are how long each took. A planner which cannot is left to say why when it is asked.
+ */
+export async function prepareComparison(
+  planners: readonly Planner[],
+  date: Date,
+  onPreparing: (planner: Planner) => void,
+): Promise<Map<string, number>> {
+  const times = new Map<string, number>();
+
+  for (const planner of planners) {
+    if (!planner.prepare) continue;
+    onPreparing(planner);
+    try {
+      times.set(planner.id, await planner.prepare(date));
+    } catch {
+      // plan() will meet the same failure
+    }
+  }
+
+  return times;
 }
 
 /**

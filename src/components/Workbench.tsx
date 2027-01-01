@@ -3,7 +3,7 @@ import type { FeedSession } from '../feed/feed';
 import { createStations, type Stations, StationsProvider } from '../feed/stations';
 import type { PlaceCode } from '../feed/types';
 import { formatTime, parseDate, parseTime } from '../journey/time';
-import { isThreaded, runComparison, threadChoices } from '../planners';
+import { isThreaded, prepareComparison, runComparison, threadChoices } from '../planners';
 import type { Planner, PlannerResult, Threaded } from '../planners/types';
 import {
   initialQuery,
@@ -50,6 +50,7 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
   // A height the map was dragged to, which holds until the map size is cycled from the header.
   const [mapHeight, setMapHeight] = useState<number | null>(null);
   const [status, setStatus] = useState('no query');
+  const [preparing, setPreparing] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
 
@@ -109,6 +110,15 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
     const mine = ++generation.current;
     setStatus('planning…');
 
+    const prepared = await prepareComparison(planners, date, (planner) => {
+      const message = `preparing ${planner.name} for ${current.date}…`;
+      setPreparing(message);
+      setStatus(message);
+    });
+    if (mine !== generation.current) return;
+    setPreparing(null);
+    setStatus('planning…');
+
     const next = await runComparison(
       planners,
       {
@@ -125,7 +135,12 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
     );
     if (mine !== generation.current) return;
 
-    setResults(next);
+    setResults(
+      next.map((result) => {
+        const preparedMs = prepared.get(result.planner.id);
+        return preparedMs === undefined ? result : { ...result, preparedMs };
+      }),
+    );
     setExpanded(new Set());
     setSelection((previous) => {
       const keep =
@@ -237,6 +252,7 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
             threads={threads}
             choices={choices}
             rebuilding={rebuilding}
+            preparing={preparing !== null}
             dispatch={dispatch}
             onRun={run}
             onThreads={changeThreads}
@@ -251,9 +267,10 @@ export function Workbench({ feed, theme, mapSize, onCycleMap, onToggleTheme }: W
             <Columns
               results={results}
               empty={
-                feed.planners.length === 0
+                preparing ??
+                (feed.planners.length === 0
                   ? 'No planner could be loaded, so there is nothing to compare.'
-                  : 'Set an origin and destination, then run the comparison.'
+                  : 'Set an origin and destination, then run the comparison.')
               }
               selection={selection}
               expanded={expanded}
